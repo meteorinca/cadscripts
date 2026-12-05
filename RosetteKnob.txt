@@ -1,0 +1,68 @@
+FeatureScript 3095;
+import(path : "onshape/std/common.fs", version : "3095.0");
+
+annotation { "Feature Type Name" : "Rosette Knob" }
+export const rosetteKnob = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Tip circle diameter" }
+        isLength(definition.diameter, { (millimeter) : [20, 44, 100] } as LengthBoundSpec);
+
+        annotation { "Name" : "Thickness" }
+        isLength(definition.thickness, { (millimeter) : [3, 12, 40] } as LengthBoundSpec);
+
+        annotation { "Name" : "Lobes" }
+        isInteger(definition.lobes, { (unitless) : [4, 7, 12] } as IntegerBoundSpec);
+
+        annotation { "Name" : "Hex bore across flats" }
+        isLength(definition.bore, { (millimeter) : [2, 8, 50] } as LengthBoundSpec);
+    }
+    {
+        const tipRadius = definition.diameter / 2;
+        const rootRadius = tipRadius * 0.83;
+        const hexRadius = definition.bore / sqrt(3);
+        if (hexRadius + 2 * millimeter > rootRadius)
+            throw regenError("Reduce the bore or increase the knob diameter to leave a 2 mm wall.",
+                             ["bore", "diameter"]);
+
+        const sketch = newSketchOnPlane(context, id + "profile", {
+            "sketchPlane" : plane(vector(0, 0, 0) * millimeter, vector(0, 0, 1))
+        });
+        const pointCount = 2 * definition.lobes;
+        const step = 360 * degree / pointCount;
+        var points = [];
+        var handles = [];
+        // Alternate tips and valleys. Shared tangents join the curves smoothly.
+        for (var i = 0; i < pointCount; i += 1)
+        {
+            const angle = i * step;
+            const radius = i == 2 * floor(i / 2) ? tipRadius : rootRadius;
+            points = append(points, radius * vector(cos(angle), sin(angle)));
+            handles = append(handles, (radius * sin(step) / 3) * vector(-sin(angle), cos(angle)));
+        }
+        for (var i = 0; i < pointCount; i += 1)
+        {
+            const next = i + 1 == pointCount ? 0 : i + 1;
+            skBezier(sketch, "grip" ~ i, {
+                "points" : [points[i], points[i] + handles[i],
+                            points[next] - handles[next], points[next]]
+            });
+        }
+
+        skRegularPolygon(sketch, "hexBore", {
+            "center" : vector(0, 0) * millimeter,
+            "firstVertex" : vector(hexRadius, 0 * millimeter),
+            "sides" : 6
+        });
+        skSolve(sketch);
+
+        opExtrude(context, id + "knob", {
+            "entities" : qSketchRegion(id + "profile", true),
+            "direction" : vector(0, 0, 1),
+            "endBound" : BoundingType.BLIND,
+            "endDepth" : definition.thickness
+        });
+        opDeleteBodies(context, id + "cleanup", {
+            "entities" : qCreatedBy(id + "profile", EntityType.BODY)
+        });
+    });

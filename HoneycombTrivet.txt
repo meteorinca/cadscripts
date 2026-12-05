@@ -1,0 +1,78 @@
+FeatureScript 3095;
+import(path : "onshape/std/common.fs", version : "3095.0");
+
+annotation { "Feature Type Name" : "Honeycomb Trivet" }
+export const honeycombTrivet = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Diameter" }
+        isLength(definition.diameter, { (millimeter) : [40, 100, 160] } as LengthBoundSpec);
+
+        annotation { "Name" : "Thickness" }
+        isLength(definition.thickness, { (millimeter) : [2, 6, 20] } as LengthBoundSpec);
+
+        annotation { "Name" : "Cell opening across flats" }
+        isLength(definition.cellWidth, { (millimeter) : [8, 14, 40] } as LengthBoundSpec);
+
+        annotation { "Name" : "Web thickness" }
+        isLength(definition.web, { (millimeter) : [1, 3, 10] } as LengthBoundSpec);
+
+        annotation { "Name" : "Minimum rim width" }
+        isLength(definition.rim, { (millimeter) : [2, 5, 15] } as LengthBoundSpec);
+    }
+    {
+        const radius = definition.diameter / 2;
+        const cellRadius = definition.cellWidth / sqrt(3);
+        const pitch = definition.cellWidth + definition.web;
+        const innerRadius = radius - definition.rim;
+        if (cellRadius > innerRadius)
+            throw regenError("Increase the diameter or reduce the opening or rim width to fit a cell.",
+                             ["diameter", "cellWidth", "rim"]);
+
+        const sketch = newSketchOnPlane(context, id + "profile", {
+            "sketchPlane" : plane(vector(0, 0, 0) * millimeter, vector(0, 0, 1))
+        });
+        skCircle(sketch, "rim", {
+            "center" : vector(0, 0) * millimeter,
+            "radius" : radius
+        });
+
+        const rowStep = pitch * sqrt(3) / 2;
+        const rowLimit = floor(innerRadius / rowStep);
+        const columnLimit = ceil(innerRadius / pitch);
+        for (var row = -rowLimit; row <= rowLimit; row += 1)
+        {
+            const stagger = row != 2 * floor(row / 2) ? pitch / 2 : 0 * millimeter;
+            for (var column = -columnLimit; column <= columnLimit; column += 1)
+            {
+                const center = vector(column * pitch + stagger, row * rowStep);
+                var fits = true;
+                for (var corner = 0; corner < 6; corner += 1)
+                {
+                    const angle = (90 + 60 * corner) * degree;
+                    const vertex = center + cellRadius * vector(cos(angle), sin(angle));
+                    if (norm(vertex) > innerRadius)
+                        fits = false;
+                }
+                if (fits)
+                {
+                    skRegularPolygon(sketch, "cell_" ~ (row + rowLimit) ~ "_" ~ (column + columnLimit), {
+                        "center" : center,
+                        "firstVertex" : center + vector(0 * millimeter, cellRadius),
+                        "sides" : 6
+                    });
+                }
+            }
+        }
+        skSolve(sketch);
+
+        opExtrude(context, id + "trivet", {
+            "entities" : qSketchRegion(id + "profile", true),
+            "direction" : vector(0, 0, 1),
+            "endBound" : BoundingType.BLIND,
+            "endDepth" : definition.thickness
+        });
+        opDeleteBodies(context, id + "cleanup", {
+            "entities" : qCreatedBy(id + "profile", EntityType.BODY)
+        });
+    });

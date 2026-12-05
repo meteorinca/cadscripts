@@ -1,0 +1,103 @@
+FeatureScript 3095;
+import(path : "onshape/std/common.fs", version : "3095.0");
+
+annotation { "Feature Type Name" : "SweepingNmPlate Multiline" }
+export const sweepingNamePlate = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Top line", "Default" : "MOE" }
+        definition.text is string;
+
+        annotation { "Name" : "Bottom line", "Default" : "MAKER" }
+        definition.text2 is string;
+
+        annotation { "Name" : "Letter height" }
+        isLength(definition.height,
+            { (millimeter) : [5, 20, 100] } as LengthBoundSpec);
+
+        annotation { "Name" : "Sweep angle" }
+        isAngle(definition.angle,
+            { (degree) : [10, 75, 90] } as AngleBoundSpec);
+    }
+    {
+        const baseThickness = 3 * millimeter;
+        const overlap = 0.5 * millimeter;
+        const margin = 3 * millimeter;
+        const innerRadius = 5 * millimeter;
+        const sketchZ = baseThickness - overlap;
+
+        // Both lines share one sketch and one rotation axis.
+        const textSketch = newSketchOnPlane(context, id + "textSketch", {
+            "sketchPlane" : plane(
+                vector(0 * millimeter, 0 * millimeter, sketchZ),
+                vector(0, 0, 1),
+                vector(1, 0, 0))
+        });
+
+        skText(textSketch, "letters", {
+            "text" : definition.text ~ "\n" ~ definition.text2,
+            "fontName" : "OpenSans-Bold.ttf",
+            "firstCorner" : vector(0, 0) * millimeter,
+            "secondCorner" : vector(100 * millimeter, definition.height)
+        });
+        skSolve(textSketch);
+
+        // Preserve the holes in letters such as O, A, and B.
+        const regions = qSketchRegion(id + "textSketch", true);
+
+        if (isQueryEmpty(context, regions))
+            throw regenError(
+                "Enter text containing visible letters or numbers.",
+                ["text", "text2"]);
+
+        const textBox = evBox3d(context, {
+            "topology" : regions,
+            "tight" : true
+        });
+
+        // Position the common axis below the bottom line.
+        const axisOrigin = vector(
+            0 * millimeter,
+            textBox.minCorner[1] - innerRadius,
+            sketchZ);
+
+        // Revolve both lines together.
+        opRevolve(context, id + "curvedText", {
+            "entities" : regions,
+            "axis" : line(axisOrigin, vector(1, 0, 0)),
+            "angleForward" : definition.angle
+        });
+
+        const letters = qCreatedBy(id + "curvedText", EntityType.BODY);
+
+        const bounds = evBox3d(context, {
+            "topology" : letters,
+            "tight" : true
+        });
+
+        // Automatically size the base to fit both lines.
+        fCuboid(context, id + "base", {
+            "corner1" : vector(
+                bounds.minCorner[0] - margin,
+                bounds.minCorner[1] - margin,
+                0 * millimeter),
+            "corner2" : vector(
+                bounds.maxCorner[0] + margin,
+                bounds.maxCorner[1] + margin,
+                baseThickness)
+        });
+
+        // Join all letters to the base.
+        opBoolean(context, id + "join", {
+            "tools" : qUnion([
+                qCreatedBy(id + "base", EntityType.BODY),
+                letters
+            ]),
+            "operationType" : BooleanOperationType.UNION
+        });
+
+        opDeleteBodies(context, id + "cleanup", {
+            "entities" : qCreatedBy(id + "textSketch", EntityType.BODY)
+        });
+    });
+

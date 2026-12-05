@@ -1,0 +1,114 @@
+FeatureScript 3095;
+import(path : "onshape/std/common.fs", version : "3095.0");
+
+annotation { "Feature Type Name" : "Cable Comb" }
+export const cableComb = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Cable slots" }
+        isInteger(definition.slots, { (unitless) : [2, 5, 12] } as IntegerBoundSpec);
+
+        annotation { "Name" : "Slot width" }
+        isLength(definition.slotWidth, { (millimeter) : [3, 6, 18] } as LengthBoundSpec);
+
+        annotation { "Name" : "Divider width" }
+        isLength(definition.divider, { (millimeter) : [2, 4, 12] } as LengthBoundSpec);
+
+        annotation { "Name" : "Slot depth" }
+        isLength(definition.slotDepth, { (millimeter) : [3, 12, 30] } as LengthBoundSpec);
+
+        annotation { "Name" : "Part thickness" }
+        isLength(definition.thickness, { (millimeter) : [4, 8, 25] } as LengthBoundSpec);
+
+        annotation { "Name" : "Shank clearance diameter" }
+        isLength(definition.shank, { (millimeter) : [2, 3.5, 8] } as LengthBoundSpec);
+
+        annotation { "Name" : "Screw head clearance diameter" }
+        isLength(definition.head, { (millimeter) : [3, 7, 16] } as LengthBoundSpec);
+
+        annotation { "Name" : "Screw head recess depth" }
+        isLength(definition.recess, { (millimeter) : [1, 2.5, 10] } as LengthBoundSpec);
+    }
+    {
+        const slotRadius = definition.slotWidth / 2;
+        if (definition.slotDepth < slotRadius + 1 * millimeter)
+            throw regenError("Slot depth must exceed half the slot width by at least 1 mm.",
+                             ["slotDepth", "slotWidth"]);
+        if (definition.head < definition.shank + 1 * millimeter)
+            throw regenError("The head clearance diameter must exceed the shank diameter by at least 1 mm.",
+                             ["head", "shank"]);
+        if (definition.recess > definition.thickness - 1 * millimeter)
+            throw regenError("Leave at least 1 mm of thickness below the screw head recess.",
+                             ["recess", "thickness"]);
+
+        const headRadius = definition.head / 2;
+        const mountOffset = headRadius + 2 * millimeter;
+        const rail = 2 * mountOffset;
+        const pitch = definition.slotWidth + definition.divider;
+        const width = (definition.slots - 1) * pitch + definition.slotWidth + 2 * rail;
+        const height = rail + definition.slotDepth;
+        const slotShoulder = rail + slotRadius;
+        const zero = 0 * millimeter;
+        const mounts = [vector(mountOffset, mountOffset), vector(width - mountOffset, mountOffset)];
+
+        const profile = newSketchOnPlane(context, id + "profile", {
+            "sketchPlane" : plane(vector(0, 0, 0) * millimeter, vector(0, 0, 1))
+        });
+        var last = vector(zero, height);
+        for (var i = 0; i < definition.slots; i += 1)
+        {
+            const left = rail + i * pitch;
+            const right = left + definition.slotWidth;
+            const start = vector(left, slotShoulder);
+            const end = vector(right, slotShoulder);
+            skPolyline(profile, "entry" ~ i, {
+                "points" : [last, vector(left, height), start]
+            });
+            skArc(profile, "bottom" ~ i, {
+                "start" : start,
+                "mid" : vector(left + slotRadius, rail),
+                "end" : end
+            });
+            last = vector(right, height);
+            skLineSegment(profile, "exit" ~ i, { "start" : end, "end" : last });
+        }
+        skPolyline(profile, "outside", {
+            "points" : [last, vector(width, height), vector(width, zero),
+                        vector(zero, zero), vector(zero, height)]
+        });
+        for (var i = 0; i < size(mounts); i += 1)
+        {
+            skCircle(profile, "shank" ~ i, { "center" : mounts[i], "radius" : definition.shank / 2 });
+        }
+        skSolve(profile);
+        opExtrude(context, id + "comb", {
+            "entities" : qSketchRegion(id + "profile", true),
+            "direction" : vector(0, 0, 1),
+            "endBound" : BoundingType.BLIND,
+            "endDepth" : definition.thickness
+        });
+
+        const recessProfile = newSketchOnPlane(context, id + "recessProfile", {
+            "sketchPlane" : plane(vector(zero, zero, definition.thickness), vector(0, 0, 1))
+        });
+        for (var i = 0; i < size(mounts); i += 1)
+        {
+            skCircle(recessProfile, "head" ~ i, { "center" : mounts[i], "radius" : headRadius });
+        }
+        skSolve(recessProfile);
+        opExtrude(context, id + "recessTools", {
+            "entities" : qSketchRegion(id + "recessProfile"),
+            "direction" : vector(0, 0, -1),
+            "endBound" : BoundingType.BLIND,
+            "endDepth" : definition.recess
+        });
+        opBoolean(context, id + "cutRecesses", {
+            "targets" : qCreatedBy(id + "comb", EntityType.BODY),
+            "tools" : qCreatedBy(id + "recessTools", EntityType.BODY),
+            "operationType" : BooleanOperationType.SUBTRACTION
+        });
+        opDeleteBodies(context, id + "cleanup", {
+            "entities" : qUnion([qCreatedBy(id + "profile", EntityType.BODY),
+                                 qCreatedBy(id + "recessProfile", EntityType.BODY)])
+        });
+    });

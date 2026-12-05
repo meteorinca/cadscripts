@@ -1,0 +1,181 @@
+FeatureScript 3095;
+import(path : "onshape/std/common.fs", version : "3095.0");
+
+// Coordinates describe a 120-unit-wide dinosaur in the XY plane.
+function dinoPoint(p is array, u is ValueWithUnits) returns Vector
+{
+    return vector(p[0], p[1]) * u;
+}
+
+function dinoOutline(context is Context, id is Id, curves is array,
+                     u is ValueWithUnits, z is ValueWithUnits,
+                     depth is ValueWithUnits) returns Query
+{
+    const s = newSketchOnPlane(context, id + "sketch", {
+        "sketchPlane" : plane(vector(0 * meter, 0 * meter, z),
+                             vector(0, 0, 1), vector(1, 0, 0))
+    });
+    for (var i = 0; i < size(curves); i += 1)
+    {
+        var points = [];
+        for (var p in curves[i])
+            points = append(points, dinoPoint(p, u));
+        skBezier(s, "curve" ~ i, { "points" : points });
+    }
+    skSolve(s);
+    opExtrude(context, id + "solid", {
+        "entities" : qSketchRegion(id + "sketch"),
+        "direction" : vector(0, 0, 1),
+        "endBound" : BoundingType.BLIND,
+        "endDepth" : depth
+    });
+    opDeleteBodies(context, id + "cleanup", {
+        "entities" : qCreatedBy(id + "sketch", EntityType.BODY)
+    });
+    return qCreatedBy(id + "solid", EntityType.BODY);
+}
+
+function dinoDisk(context is Context, id is Id, p is array,
+                  r is number, u is ValueWithUnits,
+                  z is ValueWithUnits, depth is ValueWithUnits) returns Query
+{
+    const s = newSketchOnPlane(context, id + "sketch", {
+        "sketchPlane" : plane(vector(0 * meter, 0 * meter, z),
+                             vector(0, 0, 1), vector(1, 0, 0))
+    });
+    skCircle(s, "circle", {
+        "center" : dinoPoint(p, u), "radius" : r * u
+    });
+    skSolve(s);
+    opExtrude(context, id + "solid", {
+        "entities" : qSketchRegion(id + "sketch"),
+        "direction" : vector(0, 0, 1),
+        "endBound" : BoundingType.BLIND,
+        "endDepth" : depth
+    });
+    opDeleteBodies(context, id + "cleanup", {
+        "entities" : qCreatedBy(id + "sketch", EntityType.BODY)
+    });
+    return qCreatedBy(id + "solid", EntityType.BODY);
+}
+
+function dinoStyle(context is Context, bodies is Query,
+                   label is string, shade is Color)
+{
+    setProperty(context, {
+        "entities" : bodies, "propertyType" : PropertyType.NAME,
+        "value" : label
+    });
+    setProperty(context, {
+        "entities" : bodies, "propertyType" : PropertyType.APPEARANCE,
+        "value" : shade
+    });
+}
+
+annotation { "Feature Type Name" : "Cute Dinosaur" }
+export const cuteDinosaur = defineFeature(function(context is Context,
+                                                  id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Overall length", "Default" : 120 * millimeter }
+        isLength(definition.length,
+                 { (millimeter) : [40, 120, 500] } as LengthBoundSpec);
+
+        annotation { "Name" : "Thickness", "Default" : 8 * millimeter }
+        isLength(definition.thickness,
+                 { (millimeter) : [3, 8, 40] } as LengthBoundSpec);
+
+        annotation { "Name" : "Single solid", "Default" : false }
+        definition.singleSolid is boolean;
+    }
+    {
+        const u = definition.length / 120;
+        const t = definition.thickness;
+        const green = color(0.70, 0.85, 0.19);
+        const orange = color(1.0, 0.42, 0.025);
+        const dark = color(0.055, 0.085, 0.025);
+
+        // Closed outline: forehead, neck, back, tail, feet, chest, muzzle.
+        const curves = [
+            [[10,78], [12,87], [28,88], [32,78]],
+            [[32,78], [37,67], [28,51], [35,42]],
+            [[35,42], [42,53], [54,57], [65,55]],
+            [[65,55], [81,55], [89,45], [94,33]],
+            [[94,33], [103,27], [113,24], [119,31]],
+            [[119,31], [120,33], [121,29], [119,26]],
+            [[119,26], [113,12], [97,12], [82,20]],
+            [[82,20], [81,15], [81,6], [81,3]],
+            [[81,3], [81,1], [79,0], [77,0]],
+            [[77,0], [74,0], [71,0], [68,0]],
+            [[68,0], [66,0], [65,1], [65,3]],
+            [[65,3], [65,7], [65,11], [65,14]],
+            [[65,14], [59,12], [52,12], [47,14]],
+            [[47,14], [47,10], [47,6], [47,3]],
+            [[47,3], [47,1], [46,0], [44,0]],
+            [[44,0], [41,0], [38,0], [35,0]],
+            [[35,0], [33,0], [32,1], [32,3]],
+            [[32,3], [32,7], [32,10], [32,13]],
+            [[32,13], [24,15], [19,22], [18,31]],
+            [[18,31], [16,42], [20,55], [21,63]],
+            [[21,63], [16,61], [10,61], [6,64]],
+            [[6,64], [2,66], [0,70], [0,73]],
+            [[0,73], [0,75], [7,74], [10,78]]
+        ];
+        const body = dinoOutline(context, id + "body",
+                                 curves, u, 0 * millimeter, t);
+
+        // Rounded orange plates overlap the body before being trimmed.
+        const plates = [
+            [40,47,5.0], [51,55,6.2], [65,58,6.8],
+            [79,53,6.0], [89,44,5.1], [97,33,4.0]
+        ];
+        var plateQueries = [];
+        for (var i = 0; i < size(plates); i += 1)
+        {
+            const p = plates[i];
+            const plate = dinoDisk(context, id + ("plate" ~ i),
+                [p[0], p[1]], p[2], u, 0 * millimeter, t);
+            plateQueries = append(plateQueries, plate);
+        }
+        const allPlates = qUnion(plateQueries);
+        if (!definition.singleSolid)
+        {
+            opBoolean(context, id + "trimPlates", {
+                "tools" : body, "targets" : allPlates,
+                "operationType" : BooleanOperationType.SUBTRACTION,
+                "keepTools" : true
+            });
+        }
+
+        // Face details sit on the front face with a small embedded root.
+        const eye = dinoDisk(context, id + "eye", [22,76], 2.0,
+                              u, t - 0.35 * millimeter, 0.8 * millimeter);
+        const smile = dinoOutline(context, id + "smile", [
+            [[2.7,69.5], [7,66], [12,66], [16,69.7]],
+            [[16,69.7], [13,64.5], [6,64.2], [2.7,69.5]]
+        ], u, t - 0.35 * millimeter, 0.65 * millimeter);
+
+        if (definition.singleSolid)
+        {
+            opBoolean(context, id + "merge", {
+                "tools" : qUnion([body, allPlates, eye, smile]),
+                "operationType" : BooleanOperationType.UNION
+            });
+            dinoStyle(context, qCreatedBy(id + "merge", EntityType.BODY),
+                      "Cute dinosaur", green);
+        }
+        else
+        {
+            // Remove hidden overlap so exported color parts do not intersect.
+            opBoolean(context, id + "faceSockets", {
+                "tools" : qUnion([eye, smile]), "targets" : body,
+                "operationType" : BooleanOperationType.SUBTRACTION,
+                "keepTools" : true
+            });
+            dinoStyle(context, body, "Dinosaur - lime body", green);
+            dinoStyle(context, allPlates, "Dinosaur - orange plates", orange);
+            dinoStyle(context, eye, "Dinosaur - eye", dark);
+            dinoStyle(context, smile, "Dinosaur - smile", dark);
+        }
+    });
+
