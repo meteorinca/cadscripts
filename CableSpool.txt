@@ -1,0 +1,55 @@
+FeatureScript 3095;
+import(path : "onshape/std/common.fs", version : "3095.0");
+
+annotation { "Feature Type Name" : "Cable Spool" }
+export const cableSpool = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Flange diameter" }
+        isLength(definition.flange, { (millimeter) : [25, 70, 180] } as LengthBoundSpec);
+
+        annotation { "Name" : "Core diameter" }
+        isLength(definition.core, { (millimeter) : [12, 32, 120] } as LengthBoundSpec);
+
+        annotation { "Name" : "Winding width" }
+        isLength(definition.width, { (millimeter) : [8, 24, 100] } as LengthBoundSpec);
+
+        annotation { "Name" : "Flange thickness" }
+        isLength(definition.thickness, { (millimeter) : [2, 4, 15] } as LengthBoundSpec);
+
+        annotation { "Name" : "Axle bore diameter" }
+        isLength(definition.bore, { (millimeter) : [3, 8, 40] } as LengthBoundSpec);
+    }
+    {
+        const flange = definition.flange / 2;
+        const core = definition.core / 2;
+        const bore = definition.bore / 2;
+        const thickness = definition.thickness;
+        const endOfCore = thickness + definition.width;
+        const height = endOfCore + thickness;
+        const zero = 0 * millimeter;
+        if (flange - core < 3 * millimeter)
+            throw regenError("Leave at least 3 mm between the core and flange radii.", ["flange", "core"]);
+        if (core - bore < 2 * millimeter)
+            throw regenError("Leave at least 2 mm of material around the axle bore.", ["core", "bore"]);
+
+        // Sketch coordinates are radius and height. Revolving leaves the axle bore open.
+        const profile = newSketchOnPlane(context, id + "profile", {
+            "sketchPlane" : plane(vector(0, 0, 0) * millimeter, vector(0, -1, 0), vector(1, 0, 0))
+        });
+        skPolyline(profile, "section", {
+            "points" : [vector(bore, zero), vector(flange, zero),
+                        vector(flange, thickness), vector(core, thickness),
+                        vector(core, endOfCore), vector(flange, endOfCore),
+                        vector(flange, height), vector(bore, height), vector(bore, zero)]
+        });
+        skSolve(profile);
+        opRevolve(context, id + "spool", {
+            "entities" : qSketchRegion(id + "profile"),
+            "axis" : line(vector(0, 0, 0) * millimeter, vector(0, 0, 1)),
+            "angleForward" : 360 * degree
+        });
+        opDeleteBodies(context, id + "cleanup", {
+            "entities" : qCreatedBy(id + "profile", EntityType.BODY)
+        });
+    });

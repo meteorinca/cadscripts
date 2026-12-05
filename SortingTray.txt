@@ -1,0 +1,69 @@
+FeatureScript 3095;
+import(path : "onshape/std/common.fs", version : "3095.0");
+
+annotation { "Feature Type Name" : "Sorting Tray" }
+export const sortingTray = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Rows" }
+        isInteger(definition.rows, { (unitless) : [1, 2, 6] } as IntegerBoundSpec);
+
+        annotation { "Name" : "Columns" }
+        isInteger(definition.columns, { (unitless) : [1, 3, 6] } as IntegerBoundSpec);
+
+        annotation { "Name" : "Pocket diameter" }
+        isLength(definition.diameter, { (millimeter) : [12, 28, 55] } as LengthBoundSpec);
+
+        annotation { "Name" : "Pocket depth" }
+        isLength(definition.depth, { (millimeter) : [3, 9, 30] } as LengthBoundSpec);
+
+        annotation { "Name" : "Wall width" }
+        isLength(definition.wall, { (millimeter) : [2, 4, 12] } as LengthBoundSpec);
+
+        annotation { "Name" : "Floor thickness" }
+        isLength(definition.floor, { (millimeter) : [2, 3, 10] } as LengthBoundSpec);
+    }
+    {
+        const pitch = definition.diameter + definition.wall;
+        const width = definition.columns * pitch + definition.wall;
+        const length = definition.rows * pitch + definition.wall;
+        const height = definition.depth + definition.floor;
+        const zero = 0 * millimeter;
+
+        fCuboid(context, id + "blank", {
+            "corner1" : vector(-width / 2, -length / 2, zero),
+            "corner2" : vector(width / 2, length / 2, height)
+        });
+
+        // Start the pocket tools at the floor and extend past the upper face.
+        const pockets = newSketchOnPlane(context, id + "pockets", {
+            "sketchPlane" : plane(vector(zero, zero, definition.floor), vector(0, 0, 1), vector(1, 0, 0))
+        });
+        for (var row = 0; row < definition.rows; row += 1)
+        {
+            for (var column = 0; column < definition.columns; column += 1)
+            {
+                const x = (column - (definition.columns - 1) / 2) * pitch;
+                const y = (row - (definition.rows - 1) / 2) * pitch;
+                skCircle(pockets, "pocket_" ~ row ~ "_" ~ column, {
+                    "center" : vector(x, y),
+                    "radius" : definition.diameter / 2
+                });
+            }
+        }
+        skSolve(pockets);
+        opExtrude(context, id + "tools", {
+            "entities" : qSketchRegion(id + "pockets"),
+            "direction" : vector(0, 0, 1),
+            "endBound" : BoundingType.BLIND,
+            "endDepth" : definition.depth + 1 * millimeter
+        });
+        opBoolean(context, id + "cut", {
+            "tools" : qCreatedBy(id + "tools", EntityType.BODY),
+            "targets" : qCreatedBy(id + "blank", EntityType.BODY),
+            "operationType" : BooleanOperationType.SUBTRACTION
+        });
+        opDeleteBodies(context, id + "cleanup", {
+            "entities" : qCreatedBy(id + "pockets", EntityType.BODY)
+        });
+    });

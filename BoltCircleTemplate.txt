@@ -1,0 +1,65 @@
+FeatureScript 3095;
+import(path : "onshape/std/common.fs", version : "3095.0");
+
+annotation { "Feature Type Name" : "Bolt Circle Template" }
+export const boltCircleTemplate = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Bolt circle diameter" }
+        isLength(definition.pitchDiameter, { (millimeter) : [16, 60, 250] } as LengthBoundSpec);
+
+        annotation { "Name" : "Hole count" }
+        isInteger(definition.count, { (unitless) : [2, 6, 24] } as IntegerBoundSpec);
+
+        annotation { "Name" : "Bolt hole diameter" }
+        isLength(definition.hole, { (millimeter) : [2, 5, 18] } as LengthBoundSpec);
+
+        annotation { "Name" : "Center hole diameter" }
+        isLength(definition.center, { (millimeter) : [2, 6, 100] } as LengthBoundSpec);
+
+        annotation { "Name" : "Edge margin" }
+        isLength(definition.margin, { (millimeter) : [2, 5, 25] } as LengthBoundSpec);
+
+        annotation { "Name" : "Thickness" }
+        isLength(definition.thickness, { (millimeter) : [2, 4, 12] } as LengthBoundSpec);
+    }
+    {
+        const pitchRadius = definition.pitchDiameter / 2;
+        const holeRadius = definition.hole / 2;
+        const centerRadius = definition.center / 2;
+        const step = 360 * degree / definition.count;
+        const neighborDistance = 2 * pitchRadius * sin(step / 2);
+        if (neighborDistance < definition.hole + 1 * millimeter)
+            throw regenError("Leave at least 1 mm between adjacent holes.", ["pitchDiameter", "count", "hole"]);
+        if (pitchRadius < centerRadius + holeRadius + 1 * millimeter)
+            throw regenError("Leave at least 1 mm between the center and bolt holes.",
+                             ["pitchDiameter", "center", "hole"]);
+
+        const profile = newSketchOnPlane(context, id + "profile", {
+            "sketchPlane" : plane(vector(0, 0, 0) * millimeter, vector(0, 0, 1), vector(1, 0, 0))
+        });
+        const origin = vector(0, 0) * millimeter;
+        skCircle(profile, "outside", {
+            "center" : origin,
+            "radius" : pitchRadius + holeRadius + definition.margin
+        });
+        skCircle(profile, "center", { "center" : origin, "radius" : centerRadius });
+        for (var i = 0; i < definition.count; i += 1)
+        {
+            const angle = i * step;
+            skCircle(profile, "bolt" ~ i, {
+                "center" : pitchRadius * vector(cos(angle), sin(angle)),
+                "radius" : holeRadius
+            });
+        }
+        skSolve(profile);
+        opExtrude(context, id + "template", {
+            "entities" : qSketchRegion(id + "profile", true),
+            "direction" : vector(0, 0, 1),
+            "endBound" : BoundingType.BLIND,
+            "endDepth" : definition.thickness
+        });
+        opDeleteBodies(context, id + "cleanup", {
+            "entities" : qCreatedBy(id + "profile", EntityType.BODY)
+        });
+    });

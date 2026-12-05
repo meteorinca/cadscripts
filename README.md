@@ -12,6 +12,10 @@ Standalone Onshape FeatureScript generators for decorative parts and shop access
 | [HoneycombTrivet.txt](HoneycombTrivet.txt) | A circular lattice with hexagonal openings and a continuous outer rim. | Start with a 100 mm diameter, 14 mm cell openings, 3 mm webs, and a 5 mm minimum rim. |
 | [CableComb.txt](CableComb.txt) | A surface-mount cable organizer with rounded slots and two counterbored mounting holes. | Start with five 6 mm slots. Set the shank diameter, head diameter, and recess depth to suit your screws. |
 
+| [CableSpool.txt](CableSpool.txt) | A two-flange spool with a through-bore for an axle. | Try a 70 mm flange, 32 mm core, and 24 mm of winding width. |
+| [SortingTray.txt](SortingTray.txt) | A tray with a grid of circular pockets for small parts. | Try two rows of three 28 mm pockets for sorting fasteners. |
+| [BoltCircleTemplate.txt](BoltCircleTemplate.txt) | A marking template with evenly spaced bolt holes and a center hole for alignment. | Start with six 5 mm holes on a 60 mm bolt circle. |
+
 ## Run a script in Onshape
 
 1. Open an editable Onshape document and use the **+** tab menu to create a **Feature Studio**.
