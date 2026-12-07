@@ -1,0 +1,159 @@
+{
+  "version": "3095",
+  "repository": "https://github.com/meteorinca/cadscripts",
+  "scripts": [
+    {
+      "id": "Sweepingnmplate",
+      "file": "scripts/Sweepingnmplate.txt",
+      "filename": "Sweepingnmplate.txt",
+      "featureName": "SweepingNmPlate Multiline",
+      "title": "Sweeping Nameplate",
+      "category": "Decorative",
+      "summary": "A two-line nameplate with curved, revolved lettering and an automatically sized base.",
+      "tip": "Start with MOE and MAKER, then adjust the letter height and sweep angle.",
+      "operations": ["skText", "opRevolve", "fCuboid", "opBoolean"],
+      "tags": ["signage", "text", "revolve", "nameplate", "desk"],
+      "params": [
+        { "key": "text", "label": "Top line", "type": "string", "default": "MOE" },
+        { "key": "text2", "label": "Bottom line", "type": "string", "default": "MAKER" },
+        { "key": "height", "label": "Letter height", "type": "length", "unit": "mm", "min": 5, "default": 20, "max": 100, "step": 1 },
+        { "key": "angle", "label": "Sweep angle", "type": "angle", "unit": "°", "min": 10, "default": 75, "max": 90, "step": 1 }
+      ]
+    },
+    {
+      "id": "dino",
+      "file": "scripts/dino.txt",
+      "filename": "dino.txt",
+      "featureName": "Cute Dinosaur",
+      "title": "Cute Dinosaur",
+      "category": "Decorative",
+      "summary": "A stylized dinosaur with cubic Bézier silhouette, rounded back plates, raised eye, and smile.",
+      "tip": "Adjust the length and thickness. Toggle Single solid to switch between one part and separate color parts.",
+      "operations": ["skBezier", "skCircle", "opExtrude", "opBoolean", "setProperty"],
+      "tags": ["decorative", "multi-color", "bezier", "figurine", "3d-print"],
+      "params": [
+        { "key": "length", "label": "Overall length", "type": "length", "unit": "mm", "min": 40, "default": 120, "max": 500, "step": 5 },
+        { "key": "thickness", "label": "Thickness", "type": "length", "unit": "mm", "min": 3, "default": 8, "max": 40, "step": 1 },
+        { "key": "singleSolid", "label": "Single solid", "type": "boolean", "default": false }
+      ]
+    },
+    {
+      "id": "HoneycombTrivet",
+      "file": "scripts/HoneycombTrivet.txt",
+      "filename": "HoneycombTrivet.txt",
+      "featureName": "Honeycomb Trivet",
+      "title": "Honeycomb Trivet",
+      "category": "Decorative",
+      "summary": "A circular lattice with staggered hexagonal openings and a continuous outer rim.",
+      "tip": "Start with a 100 mm diameter, 14 mm cell openings, 3 mm webs, and a 5 mm minimum rim.",
+      "operations": ["skCircle", "skRegularPolygon", "opExtrude"],
+      "tags": ["lattice", "hexagon", "trivet", "kitchen", "pattern"],
+      "params": [
+        { "key": "diameter", "label": "Diameter", "type": "length", "unit": "mm", "min": 40, "default": 100, "max": 160, "step": 2 },
+        { "key": "thickness", "label": "Thickness", "type": "length", "unit": "mm", "min": 2, "default": 6, "max": 20, "step": 1 },
+        { "key": "cellWidth", "label": "Cell opening across flats", "type": "length", "unit": "mm", "min": 8, "default": 14, "max": 40, "step": 1 },
+        { "key": "web", "label": "Web thickness", "type": "length", "unit": "mm", "min": 1, "default": 3, "max": 10, "step": 0.5 },
+        { "key": "rim", "label": "Minimum rim width", "type": "length", "unit": "mm", "min": 2, "default": 5, "max": 15, "step": 1 }
+      ]
+    },
+    {
+      "id": "RosetteKnob",
+      "file": "scripts/RosetteKnob.txt",
+      "filename": "RosetteKnob.txt",
+      "featureName": "Rosette Knob",
+      "title": "Rosette Knob",
+      "category": "Hardware",
+      "summary": "A smooth Bézier-lobed ergonomic grip with a hexagonal through-bore for captive nuts or bolts.",
+      "tip": "Try seven lobes, a 44 mm tip circle, and an 8 mm bore measured across the flats.",
+      "operations": ["skBezier", "skRegularPolygon", "opExtrude"],
+      "tags": ["knob", "grip", "hex", "hardware", "jig"],
+      "params": [
+        { "key": "diameter", "label": "Tip circle diameter", "type": "length", "unit": "mm", "min": 20, "default": 44, "max": 100, "step": 2 },
+        { "key": "thickness", "label": "Thickness", "type": "length", "unit": "mm", "min": 3, "default": 12, "max": 40, "step": 1 },
+        { "key": "lobes", "label": "Lobes", "type": "integer", "unit": "", "min": 4, "default": 7, "max": 12, "step": 1 },
+        { "key": "bore", "label": "Hex bore across flats", "type": "length", "unit": "mm", "min": 2, "default": 8, "max": 50, "step": 0.5 }
+      ]
+    },
+    {
+      "id": "CableComb",
+      "file": "scripts/CableComb.txt",
+      "filename": "CableComb.txt",
+      "featureName": "Cable Comb",
+      "title": "Cable Comb",
+      "category": "Organization",
+      "summary": "A surface-mount cable organizer with rounded U-slots and two counterbored mounting holes.",
+      "tip": "Start with five 6 mm slots. Set the shank diameter, head diameter, and recess depth to suit your screws.",
+      "operations": ["skPolyline", "skArc", "skCircle", "opExtrude", "opBoolean"],
+      "tags": ["cable", "organizer", "counterbore", "mount", "shop"],
+      "params": [
+        { "key": "slots", "label": "Cable slots", "type": "integer", "unit": "", "min": 2, "default": 5, "max": 12, "step": 1 },
+        { "key": "slotWidth", "label": "Slot width", "type": "length", "unit": "mm", "min": 3, "default": 6, "max": 18, "step": 0.5 },
+        { "key": "divider", "label": "Divider width", "type": "length", "unit": "mm", "min": 2, "default": 4, "max": 12, "step": 0.5 },
+        { "key": "slotDepth", "label": "Slot depth", "type": "length", "unit": "mm", "min": 3, "default": 12, "max": 30, "step": 1 },
+        { "key": "thickness", "label": "Part thickness", "type": "length", "unit": "mm", "min": 4, "default": 8, "max": 25, "step": 1 },
+        { "key": "shank", "label": "Shank clearance diameter", "type": "length", "unit": "mm", "min": 2, "default": 3.5, "max": 8, "step": 0.5 },
+        { "key": "head", "label": "Screw head clearance diameter", "type": "length", "unit": "mm", "min": 3, "default": 7, "max": 16, "step": 0.5 },
+        { "key": "recess", "label": "Screw head recess depth", "type": "length", "unit": "mm", "min": 1, "default": 2.5, "max": 10, "step": 0.5 }
+      ]
+    },
+    {
+      "id": "CableSpool",
+      "file": "scripts/CableSpool.txt",
+      "filename": "CableSpool.txt",
+      "featureName": "Cable Spool",
+      "title": "Cable Spool",
+      "category": "Organization",
+      "summary": "A revolved two-flange spool with a clean through-bore for an axle or dowel.",
+      "tip": "Try a 70 mm flange, 32 mm core, and 24 mm of winding width.",
+      "operations": ["skPolyline", "opRevolve"],
+      "tags": ["spool", "wire", "revolve", "storage", "shop"],
+      "params": [
+        { "key": "flange", "label": "Flange diameter", "type": "length", "unit": "mm", "min": 25, "default": 70, "max": 180, "step": 2 },
+        { "key": "core", "label": "Core diameter", "type": "length", "unit": "mm", "min": 12, "default": 32, "max": 120, "step": 2 },
+        { "key": "width", "label": "Winding width", "type": "length", "unit": "mm", "min": 8, "default": 24, "max": 100, "step": 2 },
+        { "key": "thickness", "label": "Flange thickness", "type": "length", "unit": "mm", "min": 2, "default": 4, "max": 15, "step": 0.5 },
+        { "key": "bore", "label": "Axle bore diameter", "type": "length", "unit": "mm", "min": 3, "default": 8, "max": 40, "step": 1 }
+      ]
+    },
+    {
+      "id": "SortingTray",
+      "file": "scripts/SortingTray.txt",
+      "filename": "SortingTray.txt",
+      "featureName": "Sorting Tray",
+      "title": "Sorting Tray",
+      "category": "Organization",
+      "summary": "A modular tray with an evenly spaced grid of circular pockets for fasteners and small parts.",
+      "tip": "Try two rows of three 28 mm pockets for sorting fasteners.",
+      "operations": ["fCuboid", "skCircle", "opExtrude", "opBoolean"],
+      "tags": ["tray", "pockets", "fasteners", "organizer", "grid"],
+      "params": [
+        { "key": "rows", "label": "Rows", "type": "integer", "unit": "", "min": 1, "default": 2, "max": 6, "step": 1 },
+        { "key": "columns", "label": "Columns", "type": "integer", "unit": "", "min": 1, "default": 3, "max": 6, "step": 1 },
+        { "key": "diameter", "label": "Pocket diameter", "type": "length", "unit": "mm", "min": 12, "default": 28, "max": 55, "step": 1 },
+        { "key": "depth", "label": "Pocket depth", "type": "length", "unit": "mm", "min": 3, "default": 9, "max": 30, "step": 1 },
+        { "key": "wall", "label": "Wall width", "type": "length", "unit": "mm", "min": 2, "default": 4, "max": 12, "step": 0.5 },
+        { "key": "floor", "label": "Floor thickness", "type": "length", "unit": "mm", "min": 2, "default": 3, "max": 10, "step": 0.5 }
+      ]
+    },
+    {
+      "id": "BoltCircleTemplate",
+      "file": "scripts/BoltCircleTemplate.txt",
+      "filename": "BoltCircleTemplate.txt",
+      "featureName": "Bolt Circle Template",
+      "title": "Bolt Circle Template",
+      "category": "Shop & Tools",
+      "summary": "A circular drill/marking template with evenly spaced bolt holes and a center alignment bore.",
+      "tip": "Start with six 5 mm holes on a 60 mm bolt circle.",
+      "operations": ["skCircle", "opExtrude"],
+      "tags": ["template", "drill", "bolt-circle", "jig", "layout"],
+      "params": [
+        { "key": "pitchDiameter", "label": "Bolt circle diameter", "type": "length", "unit": "mm", "min": 16, "default": 60, "max": 250, "step": 2 },
+        { "key": "count", "label": "Hole count", "type": "integer", "unit": "", "min": 2, "default": 6, "max": 24, "step": 1 },
+        { "key": "hole", "label": "Bolt hole diameter", "type": "length", "unit": "mm", "min": 2, "default": 5, "max": 18, "step": 0.5 },
+        { "key": "center", "label": "Center hole diameter", "type": "length", "unit": "mm", "min": 2, "default": 6, "max": 100, "step": 1 },
+        { "key": "margin", "label": "Edge margin", "type": "length", "unit": "mm", "min": 2, "default": 5, "max": 25, "step": 1 },
+        { "key": "thickness", "label": "Thickness", "type": "length", "unit": "mm", "min": 2, "default": 4, "max": 12, "step": 0.5 }
+      ]
+    }
+  ]
+}
